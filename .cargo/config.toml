@@ -1,0 +1,4 @@
+# Conservative default for low-RAM development systems.
+[build]
+jobs = 1
+incremental = false
