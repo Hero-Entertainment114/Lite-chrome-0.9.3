@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<style>
+  :root {
+    --bg: #292a2d;
+    --border: #3c4043;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --hover: rgba(255,255,255,0.1);
+  }
+  body.theme-midnight { --bg: #111827; --border: #1e293b; }
+  body.theme-light { --bg: #ffffff; --border: #dadce0; --text: #1f1f1f; --muted: #5f6368; --hover: rgba(0,0,0,0.06); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; user-select: none; }
+  .menu {
+    width: 100%; height: 100%; padding: 6px;
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow-y: auto; display: flex; flex-direction: column; gap: 1px;
+  }
+  .menu::-webkit-scrollbar { width: 5px; }
+  .menu::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .item {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 10px; border-radius: 6px; border: none; background: transparent;
+    color: var(--text); font-size: 12.5px; cursor: pointer; text-align: left;
+  }
+  .item:hover { background: var(--hover); }
+  .kbd { font-size: 11px; color: var(--muted); }
+  .sep { height: 1px; background: var(--border); margin: 4px 6px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+  <div class="menu">
+    <button class="item" onclick="act({type:'new_tab', url:null})"><span>Tab mới</span><span class="kbd">Ctrl+T</span></button>
+    <button class="item" onclick="act({type:'new_tab', url:null, incognito:true})"><span>Tab ẩn danh mới</span><span class="kbd">Ctrl+Shift+N</span></button>
+    <button class="item" onclick="act({type:'reopen_closed'})"><span>Mở lại tab vừa đóng</span><span class="kbd">Ctrl+Shift+T</span></button>
+    <button class="item" onclick="act({type:'duplicate_tab'})"><span>Nhân đôi tab hiện tại</span><span class="kbd"></span></button>
+    <button class="item" onclick="act({type:'close_other_active'})"><span>Đóng các tab khác</span><span class="kbd"></span></button>
+    <div class="sep"></div>
+    <button class="item" onclick="act({type:'open_internal', page:'history'})"><span>Lịch sử</span><span class="kbd">Ctrl+H</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'downloads'})"><span>Tệp đã tải xuống</span><span class="kbd">Ctrl+J</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'bookmarks'})"><span>Dấu trang</span><span class="kbd">Ctrl+Shift+O</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'passwords'})"><span>Trình quản lý mật khẩu</span><span class="kbd">Ctrl+Shift+P</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'extensions'})"><span>Tiện ích mở rộng</span><span class="kbd">Ctrl+Shift+E</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'accounts'})"><span>Tài khoản & Hồ sơ</span><span class="kbd">Ctrl+Shift+M</span></button>
+    <div class="sep"></div>
+    <button class="item" onclick="act({type:'toggle_find', open:true})"><span>Tìm trong trang</span><span class="kbd">Ctrl+F</span></button>
+    <button class="item" onclick="act({type:'print_page'})"><span>In trang</span><span class="kbd">Ctrl+P</span></button>
+    <button class="item" onclick="act({type:'save_page'})"><span>Lưu bản HTML hiện tại</span><span class="kbd">Ctrl+S</span></button>
+    <button class="item" onclick="act({type:'sleep_inactive'})"><span>Ngủ tab nền (Giảm RAM)</span><span class="kbd">RAM</span></button>
+    <button class="item" onclick="act({type:'toggle_adblock'})"><span id="adblockLabel">Chặn quảng cáo</span><span class="kbd">AdBlock</span></button>
+    <div class="sep"></div>
+    <button class="item" onclick="act({type:'open_devtools'})"><span>Công cụ cho nhà phát triển</span><span class="kbd">F12</span></button>
+    <button class="item" onclick="act({type:'launch_chrome'})"><span>Mở bằng Chrome Lite</span><span class="kbd">Port</span></button>
+    <button class="item" onclick="act({type:'open_internal', page:'settings'})"><span>Cài đặt</span><span class="kbd">Ctrl+,</span></button>
+  </div>
+<script>
+  function act(payload) { window.ipc.postMessage(JSON.stringify(payload)); }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') act({ type: 'toggle_menu', open: false });
+  });
+  window.__syncMenu = (theme, adblockEnabled, blockedCount) => {
+    document.body.className = 'theme-' + (theme || 'dark');
+    document.getElementById('adblockLabel').textContent = adblockEnabled
+      ? 'Chặn quảng cáo: BẬT (' + blockedCount + ')'
+      : 'Chặn quảng cáo: TẮT';
+  };
+</script>
+</body>
+</html>

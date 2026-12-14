@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<title>LiteChrome</title>
+<style>
+  :root {
+    --bg: #202124;
+    --card: #292a2d;
+    --input: #202124;
+    --border: #3c4043;
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --accent: #8ab4f8;
+  }
+  body.theme-midnight { --bg: #0b1120; --card: #111827; --input: #0b1120; --border: #1e293b; }
+  body.theme-light { --bg: #f8f9fa; --card: #ffffff; --input: #f1f3f4; --border: #dadce0; --text: #1f1f1f; --muted: #5f6368; --accent: #0b57d0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: var(--bg); color: var(--text); display: flex; }
+  .sidebar {
+    width: 230px; height: 100vh; padding: 24px 14px; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; overflow-y: auto;
+  }
+  .brand { font-size: 18px; font-weight: 700; padding: 0 12px 18px; color: var(--accent); }
+  .nav-item {
+    border: none; background: transparent; color: var(--text); text-align: left;
+    padding: 10px 14px; border-radius: 20px; font-size: 13.5px; cursor: pointer;
+  }
+  .nav-item:hover { background: rgba(128,128,128,0.14); }
+  .nav-item.active { background: rgba(138,180,248,0.18); color: var(--accent); font-weight: 600; }
+  .main { flex: 1; min-width: 0; min-height: 0; height: 100vh; padding: 28px 36px; max-width: 1100px; overflow: auto; overscroll-behavior: contain; }
+  @media (max-width: 760px) {
+    .sidebar { width: 178px; padding: 18px 9px; }
+    .main { padding: 20px 16px; }
+    .row { align-items: flex-start; }
+  }
+  @media (max-width: 520px) {
+    .sidebar { width: 142px; padding: 14px 6px; }
+    .brand { font-size: 16px; padding-left: 8px; }
+    .nav-item { padding: 9px 8px; font-size: 12px; }
+    .main { padding: 16px 10px; }
+    h1 { font-size: 19px; }
+    .card { padding: 13px 12px; }
+  }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--accent); }
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px;
+  }
+  .row:last-child { border-bottom: none; }
+  .form-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; font-size: 13px; }
+  .form-row input:not([type="checkbox"]), .form-row select {
+    flex: 1; min-width: 180px; height: 34px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--input); color: var(--text); outline: none;
+  }
+  .btn {
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    padding: 7px 14px; border-radius: 18px; cursor: pointer; font-size: 12.5px; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(128,128,128,0.16); }
+  .btn.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .status {
+    background: rgba(138,180,248,0.16); color: var(--accent);
+    padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;
+  }
+  .tabs-nav { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab-pill {
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    padding: 6px 14px; border-radius: 18px; cursor: pointer; font-size: 12.5px;
+  }
+  .tab-pill.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  .kbd { background: rgba(128,128,128,0.2); padding: 2px 7px; border-radius: 4px; font-family: monospace; font-size: 11.5px; }
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">LiteChrome</div>
+    <button class="nav-item" id="nav-settings" onclick="switchPage('settings')">Cài đặt</button>
+    <button class="nav-item" id="nav-accounts" onclick="switchPage('accounts')">Tài khoản & Hồ sơ</button>
+    <button class="nav-item" id="nav-passwords" onclick="switchPage('passwords')">Quản lý mật khẩu</button>
+    <button class="nav-item" id="nav-extensions" onclick="switchPage('extensions')">Tiện ích mở rộng</button>
+    <button class="nav-item" id="nav-bookmarks" onclick="switchPage('bookmarks')">Dấu trang</button>
+    <button class="nav-item" id="nav-history" onclick="switchPage('history')">Lịch sử duyệt web</button>
+    <button class="nav-item" id="nav-downloads" onclick="switchPage('downloads')">Tệp đã tải xuống</button>
+  </aside>
+  <main class="main" id="main"></main>
+
+<script>
+  let pageName = '__PAGE__';
+  let state = __INITIAL_STATE__;
+  let settingsTab = 'general';
+  let visiblePw = {};
+
+  function send(payload) { window.ipc.postMessage(JSON.stringify(payload)); }
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function switchPage(p) {
+    pageName = p;
+    send({ type: 'set_internal_page', page: p });
+    render();
+  }
+  window.__syncPage = (newState) => {
+    state = newState;
+    render();
+  };
+
+  function render() {
+    document.body.className = 'theme-' + (state.theme || 'dark');
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.classList.toggle('active', el.id === 'nav-' + pageName);
+    });
+    const m = document.getElementById('main');
+    const status = state.status_message ? `<div class="status">${esc(state.status_message)}</div>` : '';
+
+    if (pageName === 'settings') {
+      const titles = {
+        general: 'Chung & Khởi động', perf: 'Hiệu năng & RAM',
+        appear: 'Giao diện', privacy: 'Riêng tư & Dữ liệu', shortcuts: 'Phím tắt'
+      };
+      const pills = Object.keys(titles).map(k =>
+        `<button class="tab-pill ${settingsTab===k?'active':''}" onclick="settingsTab='${k}';render();">${titles[k]}</button>`
+      ).join('');
+
+      let body = '';
+      if (settingsTab === 'general') {
+        body = `<div class="card">
+          <div class="card-title">Khởi động & Tìm kiếm</div>
+          <div class="form-row"><label style="width:170px">Khi mở LiteChrome:</label>
+            <select id="cfgStartup">
+              <option value="restore" ${state.startup_mode==='restore'?'selected':''}>Tiếp tục từ nơi bạn đã dừng lại (Khôi phục tab)</option>
+              <option value="home" ${state.startup_mode==='home'?'selected':''}>Mở Trang chủ (Google)</option>
+            </select>
+          </div>
+          <div class="form-row"><label style="width:170px">Trang chủ:</label><input id="cfgHome" value="${esc(state.home_url)}" /></div>
+          <div class="form-row"><label style="width:170px">Công cụ tìm kiếm:</label>
+            <select onchange="document.getElementById('cfgSearch').value=this.value">
+              <option value="https://www.google.com/search?q=" ${state.search_engine_url.includes('google.com')?'selected':''}>Google</option>
+              <option value="https://www.bing.com/search?q=" ${state.search_engine_url.includes('bing.com')?'selected':''}>Bing</option>
+              <option value="https://duckduckgo.com/?q=" ${state.search_engine_url.includes('duckduckgo')?'selected':''}>DuckDuckGo</option>
+              <option value="https://coccoc.com/search?query=" ${state.search_engine_url.includes('coccoc')?'selected':''}>Cốc Cốc</option>
+            </select>
+            <input id="cfgSearch" value="${esc(state.search_engine_url)}" />
+          </div>
+        </div>`;
+      } else if (settingsTab === 'perf') {
+        body = `<div class="card">
+          <div class="card-title">Tối ưu RAM & Chặn quảng cáo</div>
+          <p class="muted" style="margin:-4px 0 12px;line-height:1.5;">LiteChrome giữ tối đa 3 WebView nội dung trên máy 8 GB khỏe mạnh (tab đang dùng + tối đa 2 tab gần đây); khi RAM khả dụng thấp hoặc Windows báo áp lực RAM, số này tự giảm xuống 1–2. Các tab cũ hơn có thể được giải phóng và tải lại khi mở. GPU, ảnh và giới hạn renderer bên dưới chỉ áp dụng cho Chrome/Chromium mở ngoài, không áp dụng cho WebView2 đang dùng. Không tắt GPU trừ khi đang xử lý lỗi đồ họa.</p>
+          <div class="form-row"><label style="width:240px">Ngủ tab nền sau (phút; 0=tắt hẹn giờ, giới hạn RAM vẫn áp dụng):</label><input id="cfgSleepMin" type="number" min="0" max="120" value="${state.auto_sleep_minutes}" /></div>
+          <div class="form-row"><label style="width:240px">Giới hạn renderer (Chrome ngoài):</label><input id="cfgLimit" type="number" min="1" max="8" value="${state.launcher_renderer_limit}" /></div>
+          <div class="form-row"><label style="width:240px">Dung lượng Disk Cache (MB):</label><input id="cfgCacheMb" type="number" min="10" max="500" value="${state.launcher_cache_mb}" /></div>
+          <div class="form-row" style="gap:18px;margin-top:8px;">
+            <label><input type="checkbox" id="cfgAdblock" ${state.adblock_enabled?'checked':''}/> Bật chặn quảng cáo & bỏ qua quảng cáo YouTube</label>
+            <label><input type="checkbox" id="cfgDisableGpu" ${state.launcher_disable_gpu?'checked':''}/> Tắt GPU (Chrome ngoài)</label>
+            <label><input type="checkbox" id="cfgDisableImg" ${state.launcher_disable_images?'checked':''}/> Tắt tải ảnh (Chrome ngoài)</label>
+          </div>
+        </div>`;
+      } else if (settingsTab === 'appear') {
+        body = `<div class="card">
+          <div class="card-title">Chủ đề & Hiển thị</div>
+          <div class="form-row"><label style="width:170px">Chủ đề:</label>
+            <select id="cfgTheme">
+              <option value="dark" ${state.theme==='dark'?'selected':''}>Tối (Chrome Dark)</option>
+              <option value="midnight" ${state.theme==='midnight'?'selected':''}>Xanh đêm (Midnight)</option>
+              <option value="light" ${state.theme==='light'?'selected':''}>Sáng (Chrome Light)</option>
+            </select>
+          </div>
+          <div class="form-row"><label style="width:170px">Thu phóng mặc định:</label>
+            <select id="cfgZoom">
+              <option value="0.8" ${Math.abs(state.default_zoom-0.8)<0.05?'selected':''}>80%</option>
+              <option value="0.9" ${Math.abs(state.default_zoom-0.9)<0.05?'selected':''}>90%</option>
+              <option value="1" ${Math.abs(state.default_zoom-1.0)<0.05?'selected':''}>100%</option>
+              <option value="1.1" ${Math.abs(state.default_zoom-1.1)<0.05?'selected':''}>110%</option>
+              <option value="1.25" ${Math.abs(state.default_zoom-1.25)<0.05?'selected':''}>125%</option>
+            </select>
+          </div>
+          <div class="form-row" style="gap:18px;margin-top:8px;">
+            <label><input type="checkbox" id="cfgHomeBtn" ${state.show_home_button?'checked':''}/> Hiện nút Trang chủ</label>
+            <label><input type="checkbox" id="cfgBmBar" ${state.show_bookmarks_bar?'checked':''}/> Hiện thanh Dấu trang</label>
+            <label><input type="checkbox" id="cfgDarkWeb" ${state.dark_web_mode?'checked':''}/> Chế độ tối trang web</label>
+          </div>
+        </div>`;
+      } else if (settingsTab === 'privacy') {
+        body = `<div class="card">
+          <div class="card-title">Dữ liệu & Sao lưu</div>
+          <div class="form-row"><span class="muted">Do Not Track: hiện chưa được gửi dưới dạng HTTP header trong WebView2.</span></div>
+          <div class="form-row" style="margin-top:10px;">
+            <button class="btn" onclick="send({type:'clear_all_data', clear_history:true, clear_passwords:false})">Xóa lịch sử duyệt web</button>
+            <button class="btn" onclick="send({type:'export_backup'})">Xuất sao lưu JSON</button>
+            <button class="btn" onclick="send({type:'reset_settings'})">Khôi phục mặc định</button>
+          </div>
+        </div>`;
+      } else {
+        body = `<div class="card">
+          <div class="card-title">Phím tắt chuẩn Chrome</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+            <div><span class="kbd">Ctrl+T</span> Tab mới &nbsp;|&nbsp; <span class="kbd">Ctrl+W</span> Đóng tab</div>
+            <div><span class="kbd">Ctrl+Shift+T</span> Mở lại tab vừa đóng</div>
+            <div><span class="kbd">Ctrl+Shift+N</span> Tab ẩn danh</div>
+            <div><span class="kbd">Ctrl+Tab</span> / <span class="kbd">Ctrl+1..9</span> Chuyển tab</div>
+            <div><span class="kbd">Ctrl+L</span> / <span class="kbd">Alt+D</span> / <span class="kbd">F6</span> Thanh địa chỉ</div>
+            <div><span class="kbd">Ctrl+R</span> / <span class="kbd">Ctrl+Shift+R</span> Tải lại / Tải lại (WebView2 hiện chưa bảo đảm bỏ HTTP cache)</div>
+            <div><span class="kbd">Ctrl+F</span> / <span class="kbd">F3</span> Tìm trong trang</div>
+            <div><span class="kbd">Ctrl+D</span> / <span class="kbd">Ctrl+Shift+O</span> Dấu trang</div>
+            <div><span class="kbd">Ctrl+H</span> Lịch sử &nbsp;|&nbsp; <span class="kbd">Ctrl+J</span> Tải xuống</div>
+            <div><span class="kbd">Ctrl+Shift+P</span> Mật khẩu &nbsp;|&nbsp; <span class="kbd">Ctrl+Shift+E</span> Tiện ích</div>
+            <div><span class="kbd">Ctrl+Shift+M</span> Tài khoản &nbsp;|&nbsp; <span class="kbd">Ctrl+,</span> Cài đặt</div>
+            <div><span class="kbd">F11</span> Toàn màn hình &nbsp;|&nbsp; <span class="kbd">F12</span> DevTools</div>
+          </div>
+        </div>`;
+      }
+      m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h1 style="margin:0;">Cài đặt</h1>
+        ${settingsTab!=='shortcuts' ? '<button class="btn primary" onclick="saveSettings()">Lưu cài đặt</button>' : ''}
+      </div>${status}<div class="tabs-nav">${pills}</div>${body}`;
+    } else if (pageName === 'accounts') {
+      const ap = state.profiles.find(p => p.id === state.active_profile_id);
+      const list = state.profiles.map(p => `<div class="row">
+        <div><b>${esc(p.display_name)}</b> ${p.google_email ? `<span class="muted">(${esc(p.google_email)})</span>` : ''}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${p.id===state.active_profile_id ? '<span class="muted" style="color:var(--accent);font-weight:600;">Đang dùng</span>' : `<button class="btn" onclick="send({type:'switch_profile',id:'${esc(p.id)}'})">Chuyển</button>`}
+          ${state.profiles.length>1 ? `<button class="btn" onclick="send({type:'delete_profile',id:'${esc(p.id)}'})">Xóa</button>` : ''}
+        </div>
+      </div>`).join('');
+      m.innerHTML = `<h1>Hồ sơ trình duyệt</h1>${status}
+        <div class="card">
+          <div class="form-row">
+            <button class="btn primary" onclick="send({type:'google_signin'})">Mở trang đăng nhập Google</button>
+            <button class="btn" onclick="send({type:'import_chrome_bookmarks'})">Nhập dấu trang từ Chrome</button>
+          </div>
+          ${ap ? `<div class="form-row" style="margin-top:10px;">
+            <input id="editProfName" value="${esc(ap.display_name)}" placeholder="Tên hồ sơ" />
+            <input id="editProfEmail" value="${esc(ap.google_email||'')}" placeholder="Email Google" />
+            <button class="btn primary" onclick="send({type:'update_profile',id:'${esc(ap.id)}',name:document.getElementById('editProfName').value,email:document.getElementById('editProfEmail').value})">Cập nhật</button>
+          </div>` : ''}
+        </div>
+        <div class="card"><div class="card-title">Danh sách hồ sơ</div>${list}
+          <div class="form-row" style="margin-top:14px;">
+            <input id="newProfName" placeholder="Tên hồ sơ mới..." />
+            <input id="newProfEmail" placeholder="Email Google (tùy chọn)" />
+            <button class="btn primary" onclick="send({type:'create_profile',name:document.getElementById('newProfName').value,email:document.getElementById('newProfEmail').value})">Tạo hồ sơ</button>
+          </div>
+        </div>`;
+    } else if (pageName === 'passwords') {
+      let body = '';
+      if (state.passwords_locked) {
+        body = `<div class="card"><div class="form-row">
+          <input id="unlockPwInput" type="password" placeholder="Nhập Master Password để mở khóa..." />
+          <button class="btn primary" onclick="send({type:'unlock_passwords',master:document.getElementById('unlockPwInput').value})">Mở khóa</button>
+        </div></div>`;
+      } else {
+        const rows = state.passwords.map(p => {
+          const shown = !!visiblePw[p.id];
+          return `<div class="row">
+            <div><b>${esc(p.site)}</b> — ${esc(p.username)} <span class="muted">${shown ? esc(p.password) : '••••••••'}</span></div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="visiblePw['${esc(p.id)}']=!visiblePw['${esc(p.id)}'];render();">${shown?'Ẩn':'Hiện'}</button>
+              <button class="btn" onclick="send({type:'delete_password',id:'${esc(p.id)}'})">Xóa</button>
+            </div>
+          </div>`;
+        }).join('') || '<p class="muted">Chưa có mật khẩu nào được lưu.</p>';
+        body = `<div class="card">
+          <p class="muted" style="margin-bottom:10px;line-height:1.5;color:#d99b45;">Cảnh báo: kho mật khẩu hiện chưa dùng thuật toán mã hóa an toàn đạt chuẩn. Không lưu mật khẩu quan trọng cho đến khi thay thế cơ chế bảo vệ.</p>
+          <div class="form-row">
+            <input id="pwSite" placeholder="Trang web (vd: google.com)" />
+            <input id="pwUser" placeholder="Tên đăng nhập / Email" />
+            <input id="pwPass" value="${esc(state.generated_password)}" placeholder="Mật khẩu" />
+            <button class="btn primary" onclick="send({type:'add_password',site:document.getElementById('pwSite').value,username:document.getElementById('pwUser').value,password:document.getElementById('pwPass').value})">Lưu</button>
+          </div>
+          <div class="form-row">
+            <input id="pwCsvPath" placeholder="Đường dẫn file CSV mật khẩu từ Chrome..." />
+            <button class="btn" onclick="send({type:'import_passwords_csv',path:document.getElementById('pwCsvPath').value})">Nhập CSV</button>
+            <input id="masterPwInput" type="password" placeholder="Đặt / Đổi Master Password" />
+            <button class="btn" onclick="send({type:'set_master_password',master:document.getElementById('masterPwInput').value})">Đặt khóa</button>
+          </div>
+        </div><div class="card">${rows}</div>`;
+      }
+      m.innerHTML = `<h1>Trình quản lý mật khẩu</h1>${status}${body}`;
+    } else if (pageName === 'extensions') {
+      const rows = state.extensions.map(e => `<div class="row">
+        <div><b>${esc(e.name)}</b> <span class="muted">v${esc(e.version)} — ${esc(e.description)}</span></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="send({type:'toggle_extension',id:'${esc(e.id)}'})">${e.enabled?'Đang bật':'Đã tắt'}</button>
+          <button class="btn" onclick="send({type:'remove_extension',id:'${esc(e.id)}'})">Xóa</button>
+        </div>
+      </div>`).join('');
+      m.innerHTML = `<h1>Tiện ích mở rộng</h1>${status}
+        <div class="card"><p class="muted" style="margin-bottom:10px;line-height:1.5;">Hiện chỉ hỗ trợ content scripts và CSS/JavaScript cơ bản từ manifest. Chưa tương thích đầy đủ với Chrome Web Store, background service worker hoặc chrome.* APIs.</p><div class="form-row">
+          <input id="extPathInput" placeholder="Đường dẫn thư mục extension giải nén (chứa manifest.json)..." />
+          <button class="btn primary" onclick="send({type:'install_extension',path:document.getElementById('extPathInput').value})">Cài tiện ích</button>
+        </div></div>
+        <div class="card">${rows || '<p class="muted">Chưa có tiện ích nào.</p>'}</div>`;
+    } else if (pageName === 'bookmarks') {
+      const rows = state.bookmarks.map(b => {
+        const u = JSON.stringify(b.url).replace(/"/g, '&quot;');
+        return `<div class="row">
+          <div style="cursor:pointer;flex:1;" onclick="send({type:'navigate',input:${u}})"><b>${esc(b.title)}</b> <span class="muted">${esc(b.url)}</span></div>
+          <button class="btn" onclick="send({type:'remove_bookmark',url:${u}})">Xóa</button>
+        </div>`;
+      }).join('');
+      m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h1 style="margin:0;">Dấu trang (${state.bookmarks.length})</h1>
+        <button class="btn" onclick="send({type:'bookmark_all_tabs'})">Lưu tất cả tab đang mở</button>
+      </div>${status}<div class="card">${rows}</div>`;
+    } else if (pageName === 'history') {
+      const rows = state.history.map(h => {
+        const u = JSON.stringify(h.url).replace(/"/g, '&quot;');
+        return `<div class="row" style="cursor:pointer;" onclick="send({type:'navigate',input:${u}})">
+          <span>${esc(h.title || h.url)}</span><span class="muted">${esc(h.url)}</span>
+        </div>`;
+      }).join('') || '<p class="muted">Chưa có lịch sử duyệt web.</p>';
+      m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h1 style="margin:0;">Lịch sử duyệt web</h1>
+        <button class="btn" onclick="send({type:'clear_history'})">Xóa lịch sử</button>
+      </div>${status}<div class="card">${rows}</div>`;
+    } else if (pageName === 'downloads') {
+      const rows = state.downloads.map(d => `<div class="row">
+        <div><b>${esc(d.filename)}</b> <span class="muted">(${esc(d.path)})</span></div><span>${esc(d.status)}</span>
+      </div>`).join('') || '<p class="muted">Chưa có tệp tải xuống nào trong phiên này.</p>';
+      m.innerHTML = `<h1>Tệp đã tải xuống</h1>${status}<div class="card">${rows}</div>`;
+    }
+  }
+
+  function saveSettings() {
+    const val = (id, fb) => { const el = document.getElementById(id); return el ? el.value : fb; };
+    const chk = (id, fb) => { const el = document.getElementById(id); return el ? el.checked : fb; };
+    send({
+      type: 'save_settings',
+      home_url: val('cfgHome', state.home_url),
+      search_engine_url: val('cfgSearch', state.search_engine_url),
+      startup_mode: val('cfgStartup', state.startup_mode),
+      theme: val('cfgTheme', state.theme),
+      show_home_button: chk('cfgHomeBtn', state.show_home_button),
+      show_bookmarks_bar: chk('cfgBmBar', state.show_bookmarks_bar),
+      dark_web_mode: chk('cfgDarkWeb', state.dark_web_mode),
+      default_zoom: parseFloat(val('cfgZoom', String(state.default_zoom))),
+      auto_sleep_minutes: parseInt(val('cfgSleepMin', String(state.auto_sleep_minutes)), 10) || 0,
+      do_not_track: chk('cfgDnt', state.do_not_track),
+      adblock_enabled: chk('cfgAdblock', state.adblock_enabled),
+      launcher_disable_gpu: chk('cfgDisableGpu', state.launcher_disable_gpu),
+      launcher_disable_images: chk('cfgDisableImg', state.launcher_disable_images),
+      launcher_renderer_limit: parseInt(val('cfgLimit', String(state.launcher_renderer_limit)), 10) || 2,
+      launcher_cache_mb: parseInt(val('cfgCacheMb', String(state.launcher_cache_mb)), 10) || 50,
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
